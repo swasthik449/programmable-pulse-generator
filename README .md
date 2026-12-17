@@ -1,79 +1,66 @@
 # Pulse Generator with Programmable Duration
 
-A Verilog pulse generator with configurable HIGH time and period.
+This is a Verilog pulse generator. You can set how long the pulse stays HIGH and how long the whole pulse cycle lasts.
 
-## Specification
+## Parameters
 
-| Parameter | Meaning |
-|---|---|
-| `PULSE_DURATION` | Clock cycles the output stays HIGH |
-| `PULSE_PERIOD` | Total clock cycles per pulse (HIGH + LOW) |
+- `PULSE_DURATION`: number of clock cycles the output stays HIGH
+- `PULSE_PERIOD`: total clock cycles in one pulse (HIGH + LOW)
 
-| Port | Direction | Meaning |
-|---|---|---|
-| `clk` | input | Clock |
-| `rst` | input | Synchronous, active-high reset |
-| `pulse` | output | Pulse output |
+Rules: `PULSE_PERIOD` must be at least 2, and `PULSE_DURATION` can't be more than `PULSE_PERIOD`.
 
-Limits: `PULSE_PERIOD` >= 2 and `PULSE_DURATION` <= `PULSE_PERIOD`.
+## Ports
+
+- `clk`: clock input
+- `rst`: reset input (synchronous, active high)
+- `pulse`: pulse output
 
 ## How it works
 
-A counter counts from 0 to `PULSE_PERIOD - 1` and starts again. The output is HIGH while the count is less than `PULSE_DURATION`. The counter width is set with `$clog2`.
-
-The first pulse starts on the first rising clock edge after `rst` goes LOW.
+A counter counts from 0 up to `PULSE_PERIOD - 1`, then starts over. The output is HIGH while the count is less than `PULSE_DURATION`, and LOW the rest of the time. The first pulse starts on the first clock edge after reset goes LOW.
 
 ## Files
 
-| File | Contents |
-|---|---|
-| `pulse_generator.v` | Design |
-| `tb_pulse_generator.v` | Self-checking testbench |
-| `outputwaveform.png` | Simulation waveform from EDA Playground |
-| `synthesisschematic.png` | Synthesis schematic |
+- `pulse_generator.v`: the design
+- `tb_pulse_generator.v`: testbench that checks the outputs by itself
+- `outputwaveform.png`: simulation waveform
+- `synthesisschematic.png`: synthesis schematic
 
 ## Test cases
 
+I tested five pulses with different settings:
+
 | Signal | Duration | Period | HIGH / LOW cycles |
 |---|---|---|---|
-| `p1` | 3 | 10 | 3 / 7 |
-| `p2` | 1 | 4 | 1 / 3 |
-| `p3` | 5 | 8 | 5 / 3 |
-| `p4` | 1 | 2 | 1 / 1 |
-| `p5` | 5 | 5 | 5 / 0 (always HIGH) |
+| p1 | 3 | 10 | 3 / 7 |
+| p2 | 1 | 4 | 1 / 3 |
+| p3 | 5 | 8 | 5 / 3 |
+| p4 | 1 | 2 | 1 / 1 |
+| p5 | 5 | 5 | 5 / 0 (always HIGH) |
 
-The testbench checks all five outputs for 20 clock cycles (10 ns each).
+The testbench runs for 20 clock cycles (10 ns each) and prints `TEST PASSED` if all outputs are correct.
 
 ## How to run
 
-### EDA Playground
+**On EDA Playground:**
 1. Paste the design into `design.sv` and the testbench into `testbench.sv`.
-2. Select **Icarus Verilog**.
+2. Choose **Icarus Verilog**.
 3. Tick **Open EPWave after run** and click **Run**.
 
-### Icarus Verilog on your computer
+**On your computer with Icarus Verilog:**
 ```
 iverilog -o sim pulse_generator.v tb_pulse_generator.v
 vvp sim
 ```
-The testbench prints `TEST PASSED` when every output matches.
 
 ## Synthesis
 
-Synthesis uses **Yosys** on EDA Playground, with only the design file (no testbench).
-
-1. Paste `pulse_generator.v` into `design.sv` and leave `testbench.sv` empty.
-2. Select **Yosys** under Tools & Simulators.
-3. Enable the diagram option and click **Run**.
-
-With the default parameters (duration 3, period 10), the design needs 5 flip-flops: 4 for `count` and 1 for `pulse`.
-
-### Schematic
+I used **Yosys** on EDA Playground with only the design file (no testbench). With the default settings (duration 3, period 10), the design uses 5 flip-flops: 4 for the counter and 1 for the output.
 
 ![Synthesis schematic](synthesisschematic.png)
 
-## Output
+## Output waveform
 
 ![Simulation waveform](outputwaveform.png)
 
-The red section before 5 ns is the unknown (`x`) state before the first rising clock edge applies the synchronous reset.
+The red part before 5 ns is the unknown (`x`) state. It stays unknown until the first clock edge applies the reset.
